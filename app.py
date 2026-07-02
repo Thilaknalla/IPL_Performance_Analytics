@@ -7,7 +7,8 @@ import os
 import pickle
 import time
 from html import escape
-from utils.styles import inject_custom_css, get_base64_image
+import streamlit.components.v1 as components
+from styles import inject_custom_css, get_base64_image
 from utils.animation import render_lottie
 
 # Page config
@@ -27,7 +28,7 @@ if "sidebar_open" not in st.session_state:
     st.session_state.sidebar_open = True
 
 # Inject premium CSS
-inject_custom_css(st.session_state.current_page)
+inject_custom_css(st.session_state.current_page, st.session_state.sidebar_open)
 
 # Load datasets
 @st.cache_data
@@ -110,7 +111,7 @@ if not st.session_state.splash_done:
     """, unsafe_allow_html=True)
 
     # Splash timer & auto-redirect
-    time.sleep(10)
+    time.sleep(0.8)
     st.session_state.splash_done = True
     st.rerun()
 
@@ -118,94 +119,338 @@ if not st.session_state.splash_done:
 # 2. SIDEBAR NAVIGATION
 # ==========================================
 
-if st.session_state.sidebar_open:
-    with st.sidebar:
-        # Load trophy logo for sidebar
-        trophy_logo_path = "assets/backgrounds/trophy.png"
-        trophy_logo_html = ""
-        if os.path.exists(trophy_logo_path):
-            import base64
-            with open(trophy_logo_path, "rb") as f:
-                trophy_b64 = base64.b64encode(f.read()).decode()
-                trophy_logo_html = f'<img src="data:image/png;base64,{trophy_b64}" style="width:50px; height:50px; object-fit:contain;">'
-        
-        st.markdown(f"""
-        <div class="sidebar-brand">
-            <div class="sidebar-brand-icon">{trophy_logo_html}</div>
-            <div>
-                <div class="sidebar-title">IPL Performance Analytics</div>
-                <div class="sidebar-subtitle">Sports Intelligence Suite</div>
-            </div>
+with st.sidebar:
+    # Load trophy logo for sidebar
+    trophy_logo_path = "assets/backgrounds/trophy.png"
+    trophy_logo_html = ""
+    if os.path.exists(trophy_logo_path):
+        import base64
+        with open(trophy_logo_path, "rb") as f:
+            trophy_b64 = base64.b64encode(f.read()).decode()
+            trophy_logo_html = f'<img src="data:image/png;base64,{trophy_b64}" style="width:50px; height:50px; object-fit:contain;">'
+    else:
+        trophy_logo_html = '<div style="font-size:24px;">🏆</div>'
+    
+    st.markdown(f"""
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">{trophy_logo_html}</div>
+        <div>
+            <div class="sidebar-title">IPL Performance Analytics</div>
+            <div class="sidebar-subtitle">Sports Intelligence Suite</div>
         </div>
-        """, unsafe_allow_html=True)
+    </div>
+    """, unsafe_allow_html=True)
 
-        # IPL Logo at top of sidebar
-        logo_path = "assets/logo/ipl_logo.png"
-        if os.path.exists(logo_path):
-            logo_b64 = get_base64_image(logo_path)
-            if logo_b64:
-                st.markdown(f"""
-                <div style="text-align: center; margin-bottom: 20px;">
-                    <img src="data:image/png;base64,{logo_b64}" style="max-width: 80%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
-                </div>
-                """, unsafe_allow_html=True)
+    # IPL Logo at top of sidebar
+    logo_path = "assets/logo/ipl_logo.png"
+    logo_html = ""
+    if os.path.exists(logo_path):
+        logo_b64 = get_base64_image(logo_path)
+        if logo_b64:
+            logo_html = f"""
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="data:image/png;base64,{logo_b64}" style="max-width: 80%; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+            </div>
+            """
+    else:
+        logo_html = """
+        <div style="text-align: center; margin-bottom: 20px; font-size: 48px; color: var(--gold);">
+            🏏
+        </div>
+        """
+    st.markdown(logo_html, unsafe_allow_html=True)
 
-        # List of pages with icons
-        PAGES = {
-            "Dashboard": "",
-            "Player Analytics": "",
-            "Captain Analytics": "",
-            "Team Analytics": "",
-            "Head-to-Head Explorer": "",
-            "Venue Analytics": "",
-            "MVP Hall of Fame": "",
-            "Match Winner Prediction": "",
-            "Score Prediction": "",
-            "Dream XI Generator": "",
-            "Season Insights": "",
-            "About": ""
-        }
 
-        st.markdown("<div class='sidebar-nav-label'>Navigation</div>", unsafe_allow_html=True)
+    # List of pages with icons
+    PAGES = {
+        "Dashboard": "",
+        "Player Analytics": "",
+        "Captain Analytics": "",
+        "Team Analytics": "",
+        "Head-to-Head Explorer": "",
+        "Venue Analytics": "",
+        "MVP Hall of Fame": "",
+        "Match Winner Prediction": "",
+        "Score Prediction": "",
+        "Dream XI Generator": "",
+        "Season Insights": "",
+        "About": ""
+    }
 
-        # Sidebar Routing Buttons
-        for page_name, page_icon in PAGES.items():
-            is_active = (st.session_state.current_page == page_name)
+    st.markdown("<div class='sidebar-nav-label'>Navigation</div>", unsafe_allow_html=True)
+
+    # Sidebar Routing Buttons
+    for page_name, page_icon in PAGES.items():
+        is_active = (st.session_state.current_page == page_name)
+        if st.session_state.sidebar_open:
             btn_label = f"{page_icon}  {page_name}"
-            if st.button(
-                btn_label,
-                key=f"nav_{page_name.lower().replace(' ', '_')}",
-                type="primary" if is_active else "secondary",
-                use_container_width=True,
-            ):
-                st.session_state.current_page = page_name
-                st.session_state.sidebar_open = False
-                st.rerun()
+        else:
+            btn_label = f"{page_icon}"
+            
+        if st.button(
+            btn_label,
+            key=f"nav_{page_name.lower().replace(' ', '_')}",
+            type="primary" if is_active else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.current_page = page_name
+            st.rerun()
 
 # ==========================================
-# 3. MAIN AREA TOGGLE
+# 3. SIDEBAR TOGGLE (hamburger menu on desktop & mobile)
+components.html("""
+<script>
+(function() {
+  var pDoc;
+  try { pDoc = window.parent.document; } catch(e) { pDoc = window.document; }
+  if (!pDoc || pDoc === window.document) pDoc = window.document;
+
+  // Cleanup stale elements from previous renders
+  ['ipl-sidebar-toggle', 'ipl-mob-overlay', 'ipl-toggle-style'].forEach(function(id) {
+    var el = pDoc.getElementById(id); if (el) el.remove();
+  });
+
+  var MOBILE_BP = 768;
+  var EASE = '0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+  
+  function isMobile() {
+    return pDoc.documentElement.clientWidth <= MOBILE_BP;
+  }
+
+  // Initial state logic: open on desktop, closed on mobile by default
+  var isOpen = !isMobile();
+
+  // Create & Inject CSS Style
+  var css = pDoc.createElement('style');
+  css.id = 'ipl-toggle-style';
+  css.textContent = `
+    #ipl-sidebar-toggle {
+      position: fixed;
+      top: 19px;
+      left: 20px;
+      z-index: 100000;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(15, 20, 30, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.2s, border-color 0.2s;
+    }
+    #ipl-sidebar-toggle:hover {
+      background: rgba(233, 69, 96, 0.25);
+      border-color: rgba(233, 69, 96, 0.5);
+    }
+    #ipl-sidebar-toggle .hb {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+      pointer-events: none;
+    }
+    #ipl-sidebar-toggle .hb span {
+      display: block;
+      width: 18px;
+      height: 2px;
+      background: #f8fafc;
+      border-radius: 2px;
+      transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s;
+      transform-origin: center;
+    }
+    #ipl-sidebar-toggle.open .hb span:nth-child(1) {
+      transform: translateY(6px) rotate(45deg);
+    }
+    #ipl-sidebar-toggle.open .hb span:nth-child(2) {
+      opacity: 0;
+    }
+    #ipl-sidebar-toggle.open .hb span:nth-child(3) {
+      transform: translateY(-6px) rotate(-45deg);
+    }
+
+    #ipl-mob-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 99997;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #ipl-mob-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  `;
+  pDoc.head.appendChild(css);
+
+  // Create Toggle Button (Hamburger)
+  var btn = pDoc.createElement('div');
+  btn.id = 'ipl-sidebar-toggle';
+  btn.title = 'Toggle Navigation';
+  btn.innerHTML = '<div class="hb"><span></span><span></span><span></span></div>';
+  pDoc.body.appendChild(btn);
+
+  // Create Backdrop Overlay (for mobile drawer)
+  var overlay = pDoc.createElement('div');
+  overlay.id = 'ipl-mob-overlay';
+  pDoc.body.appendChild(overlay);
+
+  // Apply open/closed layout state
+  function applyState(open, skipAnim) {
+    isOpen = open;
+    var isMob = isMobile();
+    var w = open ? '300px' : '0px';
+    var sb = pDoc.querySelector('[data-testid="stSidebar"]');
+
+    if (sb) {
+      if (isMob) {
+        // Mobile drawer overlay style
+        var tr = skipAnim ? 'none' : 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+        sb.style.setProperty('transition', tr, 'important');
+        sb.style.setProperty('position', 'fixed', 'important');
+        sb.style.setProperty('top', '0', 'important');
+        sb.style.setProperty('bottom', '0', 'important');
+        sb.style.setProperty('left', '0', 'important');
+        sb.style.setProperty('width', '300px', 'important');
+        sb.style.setProperty('min-width', '300px', 'important');
+        sb.style.setProperty('max-width', '300px', 'important');
+        sb.style.setProperty('height', '100vh', 'important');
+        sb.style.setProperty('z-index', '99998', 'important');
+        sb.style.setProperty('box-shadow', '24px 0 60px rgba(0,0,0,0.55)', 'important');
+        
+        if (open) {
+          sb.style.setProperty('transform', 'translateX(0)', 'important');
+          sb.style.removeProperty('overflow');
+        } else {
+          sb.style.setProperty('transform', 'translateX(-100%)', 'important');
+          sb.style.setProperty('overflow', 'hidden', 'important');
+        }
+      } else {
+        // Desktop sliding column style
+        var tr = skipAnim ? 'none' : 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1), max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+        sb.style.setProperty('transition', tr, 'important');
+        sb.style.setProperty('position', 'fixed', 'important');
+        sb.style.setProperty('top', '0', 'important');
+        sb.style.setProperty('left', '0', 'important');
+        sb.style.setProperty('height', '100vh', 'important');
+        sb.style.setProperty('z-index', '999', 'important');
+        sb.style.setProperty('width', w, 'important');
+        sb.style.setProperty('min-width', w, 'important');
+        sb.style.setProperty('max-width', w, 'important');
+        sb.style.setProperty('transform', 'translateX(0)', 'important');
+        
+        if (open) {
+          sb.style.removeProperty('overflow');
+        } else {
+          sb.style.setProperty('overflow', 'hidden', 'important');
+        }
+      }
+      sb.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    // Sync CSS variable for main page margin and topbar position (always 0px on mobile to prevent shifts)
+    pDoc.documentElement.style.setProperty('--sidebar-width', isMob ? '0px' : w);
+
+    // Sync mobile overlay
+    if (isMob && open) {
+      overlay.classList.add('active');
+      pDoc.body.style.overflow = 'hidden';
+    } else {
+      overlay.classList.remove('active');
+      pDoc.body.style.overflow = '';
+    }
+
+    // Sync Hamburger animation and button left position
+    btn.classList.toggle('open', open);
+    btn.style.left = open ? '320px' : '20px';
+  }
+
+  // Initial setup: read actual window sizing and snap layout
+  function init() {
+    var sb = pDoc.querySelector('[data-testid="stSidebar"]');
+    if (!sb) { setTimeout(init, 80); return; }
+    isOpen = !isMobile();
+    applyState(isOpen, true);
+  }
+  init();
+
+  // Click listener for hamburger
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    e.preventDefault();
+    applyState(!isOpen, false);
+  });
+
+  // Click on background overlay closes mobile sidebar
+  overlay.addEventListener('click', function() {
+    applyState(false, false);
+  });
+
+  // Swipe-down or swipe-left on sidebar drawer closes it on mobile
+  var touchStartX = 0;
+  pDoc.addEventListener('touchstart', function(e) {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  pDoc.addEventListener('touchend', function(e) {
+    if (!isOpen || !isMobile()) return;
+    var dx = touchStartX - e.changedTouches[0].clientX;
+    if (dx > 70) { applyState(false, false); } // Swiped left
+  }, { passive: true });
+
+  // Handle window resizing crossing the mobile threshold
+  var wasMobile = isMobile();
+  window.addEventListener('resize', function() {
+    var currentMobile = isMobile();
+    if (currentMobile !== wasMobile) {
+      wasMobile = currentMobile;
+      isOpen = !currentMobile;
+      applyState(isOpen, true);
+    }
+  });
+
+  // MutationObserver to maintain DOM persistence across Streamlit reruns
+  var lastSb = null;
+  var obs = new MutationObserver(function() {
+    if (!pDoc.getElementById('ipl-sidebar-toggle')) pDoc.body.appendChild(btn);
+    if (!pDoc.getElementById('ipl-mob-overlay')) pDoc.body.appendChild(overlay);
+    
+    var sb = pDoc.querySelector('[data-testid="stSidebar"]');
+    if (sb && sb !== lastSb) {
+      lastSb = sb;
+      setTimeout(function() { applyState(isOpen, true); }, 60);
+    }
+  });
+  obs.observe(pDoc.body, { childList: true });
+
+})();
+</script>
+""", height=0, scrolling=False)
+
+
+
 # ==========================================
-
-st.markdown("<div class='topbar-shell'>", unsafe_allow_html=True)
-
-col1, col2 = st.columns([0.08, 0.92], vertical_alignment="center")
-with col1:
-    st.markdown("<div class='topbar-toggle-wrap'>", unsafe_allow_html=True)
-    if st.button(
-        "☰",
-        key="sidebar_toggle_main",
-        help="Toggle the navigation sidebar",
-    ):
-        st.session_state.sidebar_open = not st.session_state.sidebar_open
-        st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
-with col2:
-    st.markdown("<div class='page-header-pill page-header-pill-inline'>IPL - Indian Premier League</div>", unsafe_allow_html=True)
-
-st.markdown("</div>", unsafe_allow_html=True)
+# 4. FIXED TOPBAR (pill — matches screenshot)
+# ==========================================
+st.markdown("""
+<div class="ipl-topbar-wrap">
+  <div class="ipl-topbar-pill">
+    IPL &ndash; INDIAN PREMIER LEAGUE
+  </div>
+</div>
+<div class="ipl-topbar-spacer"></div>
+""", unsafe_allow_html=True)
 
 # ==========================================
-# 4. PAGE CONTENT RENDERERS
+# 5. PAGE CONTENT RENDERERS
 # ==========================================
 
 # Current Page Router
@@ -213,7 +458,7 @@ page = st.session_state.current_page
 
 # ------------------ DASHBOARD OVERVIEW ------------------
 if page == "Dashboard":
-    st.markdown('<div class="fade-in">', unsafe_allow_html=True)
+  #  st.markdown('<div class="fade-in">', unsafe_allow_html=True)
     st.title("IPL Analytics Dashboard")
     st.markdown("<p style='color:#94a3b8;'>Comprehensive metrics and season progression charts from IPL history.</p>", unsafe_allow_html=True)
     

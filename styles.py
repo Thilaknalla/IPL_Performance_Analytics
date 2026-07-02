@@ -16,25 +16,57 @@ def get_base64_image(image_path):
     return ""
 
 
-def inject_custom_css(page_name="Dashboard"):
+def get_page_bg_url(page_name):
     """
-    Injects premium dark glassmorphism styling, refined motion, and a
-    sidebar navigation experience that feels polished and modern.
+    Gets the local background image path or high-resolution Unsplash fallback URL.
     """
-    if page_name == "Venue Analytics":
-        bg_path = "assets/backgrounds/stadium.png"
-    else:
-        bg_path = "assets/backgrounds/cricket_ground.png"
+    local_bgs = {
+        "Dashboard": "assets/backgrounds/stadium.png",
+        "Player Analytics": "assets/backgrounds/cricket_ground.png",
+        "Captain Analytics": "assets/backgrounds/trophy.png",
+        "Team Analytics": "assets/backgrounds/cricket_ground.png",
+        "Head-to-Head Explorer": "assets/backgrounds/cricket_ground.png",
+        "Venue Analytics": "assets/backgrounds/stadium.png",
+        "MVP Hall of Fame": "assets/backgrounds/trophy.png",
+        "Match Winner Prediction": "assets/backgrounds/stadium.png",
+        "Score Prediction": "assets/backgrounds/stadium.png",
+        "Dream XI Generator": "assets/backgrounds/cricket_ground.png",
+        "Season Insights": "assets/backgrounds/stadium.png",
+        "About": "assets/backgrounds/cricket_ground.png"
+    }
 
-    bg_b64 = get_base64_image(bg_path)
-    bg_style = ""
-    if bg_b64:
-        bg_style = f"url('data:image/png;base64,{bg_b64}')"
-    else:
-        if page_name == "Venue Analytics":
-            bg_style = "url('https://images.unsplash.com/photo-1540747737956-378724044282?q=80&w=1600&auto=format&fit=crop')"
-        else:
-            bg_style = "url('https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=1600&auto=format&fit=crop')"
+    fallback_urls = {
+        "Dashboard": "https://images.unsplash.com/photo-1540747737956-378724044282?q=80&w=1600&auto=format&fit=crop",
+        "Player Analytics": "https://images.unsplash.com/photo-1531415080290-bc9b89980a65?q=80&w=1600&auto=format&fit=crop",
+        "Captain Analytics": "https://images.unsplash.com/photo-1578269174936-2709b5a8e0e9?q=80&w=1600&auto=format&fit=crop",
+        "Team Analytics": "https://images.unsplash.com/photo-1517649763962-0c623066013b?q=80&w=1600&auto=format&fit=crop",
+        "Head-to-Head Explorer": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=1600&auto=format&fit=crop",
+        "Venue Analytics": "https://images.unsplash.com/photo-1540747737956-378724044282?q=80&w=1600&auto=format&fit=crop",
+        "MVP Hall of Fame": "https://images.unsplash.com/photo-1578269174936-2709b5a8e0e9?q=80&w=1600&auto=format&fit=crop",
+        "Match Winner Prediction": "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=1600&auto=format&fit=crop",
+        "Score Prediction": "https://images.unsplash.com/photo-1551836022-d5d88e9218df?q=80&w=1600&auto=format&fit=crop",
+        "Dream XI Generator": "https://images.unsplash.com/photo-1518063319789-7217e6706b04?q=80&w=1600&auto=format&fit=crop",
+        "Season Insights": "https://images.unsplash.com/photo-1540747737956-378724044282?q=80&w=1600&auto=format&fit=crop",
+        "About": "https://images.unsplash.com/photo-1531415080290-bc9b89980a65?q=80&w=1600&auto=format&fit=crop"
+    }
+
+    path = local_bgs.get(page_name)
+    if path and os.path.exists(path):
+        b64 = get_base64_image(path)
+        if b64:
+            return f"url('data:image/png;base64,{b64}')"
+
+    url = fallback_urls.get(page_name, fallback_urls["Dashboard"])
+    return f"url('{url}')"
+
+
+def inject_custom_css(page_name="Dashboard", sidebar_open=True):
+    """
+    Injects premium dark glassmorphism styling, refined layout constraints,
+    dynamic sidebar widths, and viewport page-fit rules.
+    """
+    bg_style = get_page_bg_url(page_name)
+    sidebar_width = "300px" if sidebar_open else "0px"
 
     st.markdown(f"""
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -51,12 +83,51 @@ def inject_custom_css(page_name="Dashboard"):
             --text-secondary: #cbd5e1;
             --text-muted: #94a3b8;
             --accent: #38bdf8;
+            --sidebar-width: {sidebar_width};
         }}
 
         html, body {{
             font-family: 'Outfit', sans-serif;
             background: var(--bg-dark);
             color: var(--text-primary);
+            margin: 0 !important;
+            padding: 0 !important;
+            min-height: 100% !important;
+            height: 100% !important;
+            overflow-x: hidden !important;
+            overscroll-behavior: none;
+            box-sizing: border-box;
+        }}
+
+        * {{
+            box-sizing: border-box;
+        }}
+
+        #root, .stApp, [data-testid="stAppViewContainer"] {{
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 100vh !important;
+            overflow-x: hidden !important;
+        }}
+
+        [data-testid="stMain"] {{
+            min-height: 100vh !important;
+            padding: 0 !important;
+            margin-left: var(--sidebar-width) !important;
+            width: calc(100% - var(--sidebar-width)) !important;
+            transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }}
+
+        [data-testid="stMainBlockContainer"] {{
+            padding: 0 1.5rem 1.5rem 1.5rem !important;
+            max-width: 100% !important;
+            min-height: calc(100vh - 78px) !important;
+            box-sizing: border-box;
+        }}
+
+        main .block-container {{
+            margin-top: 0 !important;
+            padding-top: 84px !important;
         }}
 
         [data-testid="stAppViewContainer"] {{
@@ -75,125 +146,61 @@ def inject_custom_css(page_name="Dashboard"):
             display: none !important;
         }}
 
+        [data-testid="stSidebarContent"] {{
+            padding-top: 0.4rem !important;
+            overflow-x: hidden !important;
+        }}
+
+        /* Hide default Streamlit sidebar toggle button */
+        [data-testid="stSidebarCollapseButton"] {{
+            display: none !important;
+        }}
+
         [data-testid="stSidebar"] {{
-            
-            position: sticky !important;
+            position: fixed !important;
             top: 0 !important;
+            left: 0 !important;
             height: 100vh !important;
-            max-height: 100vh !important;
+            width: var(--sidebar-width) !important;
+            min-width: var(--sidebar-width) !important;
+            max-width: var(--sidebar-width) !important;
             background: linear-gradient(180deg, rgba(7, 10, 17, 0.98) 0%, rgba(14, 19, 28, 0.97) 100%) !important;
             backdrop-filter: blur(24px);
             border-right: 1px solid var(--border-glass);
             box-shadow: 24px 0 60px rgba(0, 0, 0, 0.35);
-            z-index: 1000;
+            z-index: 999;
+            transition: width 0.3s ease-in-out, min-width 0.3s ease-in-out, max-width 0.3s ease-in-out !important;
             overflow-y: auto;
+            overflow-x: hidden !important;
         }}
 
+        /* Topbar adjusts its left margin to slide together with sidebar */
         .topbar-shell {{
             position: fixed;
             top: 0;
-            left: 0;
+            left: var(--sidebar-width);
             right: 0;
-            z-index: 2200;
-            padding: 0.6rem 1rem 0.7rem 1rem;
+            z-index: 998;
+            padding: 0.45rem 1.5rem;
             margin-bottom: 0;
+            box-sizing: border-box;
             background: rgba(6, 7, 12, 0.94);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
             border-bottom: 1px solid rgba(255,255,255,0.08);
             box-shadow: 0 10px 30px rgba(0,0,0,0.28);
-            transition: background 0.25s ease;
-        }}
-
-        .topbar-shell::before {{
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: #000000;
-            z-index: 2300;
-            pointer-events: none;
-        }}
-
-        .topbar-shell [data-testid="stHorizontalBlock"] {{
-            align-items: center;
-            width: 100%;
-            
-        }}
-
-        .topbar-toggle-wrap {{
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 54px;
-        }}
-
-        .page-header-pill {{
-            width: 100%;
-            display: inline-flex;
-            justify-content: center;
-            align-items: center;
-            gap: 0.65rem;
-            padding: 0.9rem 1.15rem;
-            border-radius: 999px;
-            background: linear-gradient(90deg, rgba(233,69,96,0.22), rgba(56,189,248,0.16));
-            border: 1px solid rgba(255,255,255,0.12);
-            box-shadow: 0 10px 28px rgba(0,0,0,0.22);
-            color: var(--text-primary);
-            font-weight: 800;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            font-size: 0.95rem;
-            backdrop-filter: blur(16px);
-            min-height: 54px;
-            white-space: nowrap;
-            overflow: hidden;
-        }}
-
-        .page-header-pill-inline {{
-            width: 100%;
-            max-width: 100%;
-            justify-content: center;
-            margin-left: 0;
-        }}
-
-        .topbar-shell .stButton > button {{
-            width: 52px !important;
-            min-width: 52px !important;
-            height: 52px !important;
-            padding: 0 !important;
-            border-radius: 50% !important;
-            display: grid !important;
-            place-items: center !important;
-            background: rgba(255,255,255,0.08) !important;
-            border: 1px solid rgba(255,255,255,0.13) !important;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.22) !important;
-            font-size: 1.15rem !important;
-            line-height: 1 !important;
-            color: var(--text-primary) !important;
-            position: relative !important;
-            top: 0 !important;
-            z-index: 1700 !important;
-        }}
-
-        .topbar-shell .stButton > button:hover {{
-            transform: none !important;
-            box-shadow: 0 8px 18px rgba(233,69,96,0.16) !important;
-        }}
-
-        [data-testid="stMainBlockContainer"] {{
-            padding-top: 0.5rem !important;
+            transition: left 0.3s ease-in-out;
         }}
 
         .sidebar-brand {{
             display: flex;
             align-items: center;
+            justify-content: {"flex-start" if sidebar_open else "center"};
             gap: 0.75rem;
-            padding: 0.75rem 0.5rem 1rem;
+            padding: {"0.75rem 0.5rem 1rem" if sidebar_open else "0.75rem 0 1rem"};
             border-bottom: 1px solid rgba(255,255,255,0.08);
             margin-bottom: 1rem;
+            transition: padding 0.3s ease-in-out, justify-content 0.3s ease-in-out;
         }}
 
         .sidebar-brand-icon {{
@@ -212,6 +219,7 @@ def inject_custom_css(page_name="Dashboard"):
             font-weight: 800;
             color: var(--text-primary);
             letter-spacing: 0.02em;
+            display: {"block" if sidebar_open else "none"};
         }}
 
         .sidebar-subtitle {{
@@ -219,25 +227,12 @@ def inject_custom_css(page_name="Dashboard"):
             color: var(--text-muted);
             letter-spacing: 0.24em;
             text-transform: uppercase;
+            display: {"block" if sidebar_open else "none"};
         }}
 
-        .sidebar-close-btn {{
-            width: 100%;
-            border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(255,255,255,0.03);
-            color: var(--text-secondary);
-            border-radius: 12px;
-            padding: 0.6rem 0.8rem;
-            margin-bottom: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.25s ease;
-        }}
-
-        .sidebar-close-btn:hover {{
-            background: rgba(233,69,96,0.16);
-            color: var(--text-primary);
-            border-color: rgba(233,69,96,0.28);
+        .stSidebar img {{
+            max-width: {"80%" if sidebar_open else "40px"} !important;
+            transition: max-width 0.3s ease-in-out !important;
         }}
 
         .sidebar-nav-label {{
@@ -246,6 +241,7 @@ def inject_custom_css(page_name="Dashboard"):
             letter-spacing: 0.24em;
             color: var(--text-muted);
             margin: 0.2rem 0 0.5rem 0.35rem;
+            display: {"block" if sidebar_open else "none"};
         }}
 
         .stSidebar .stButton > button {{
@@ -253,13 +249,14 @@ def inject_custom_css(page_name="Dashboard"):
             min-height: 50px !important;
             display: flex !important;
             align-items: center !important;
-            justify-content: flex-start !important;
+            justify-content: {"flex-start" if sidebar_open else "center"} !important;
             gap: 0.7rem !important;
             background: rgba(255,255,255,0.03) !important;
             border: 1px solid rgba(255,255,255,0.06) !important;
+            border-left: 4px solid transparent !important;
             color: var(--text-secondary) !important;
             text-align: left !important;
-            padding: 0.8rem 0.95rem !important;
+            padding: {"0.8rem 0.95rem" if sidebar_open else "0.8rem 0"} !important;
             border-radius: 14px !important;
             font-size: 0.92rem !important;
             font-weight: 600 !important;
@@ -267,52 +264,156 @@ def inject_custom_css(page_name="Dashboard"):
             transition: all 0.25s ease !important;
             box-shadow: none !important;
             white-space: nowrap !important;
+            position: relative;
         }}
 
         .stSidebar .stButton > button:hover {{
             background: linear-gradient(90deg, rgba(233,69,96,0.16), rgba(56,189,248,0.08)) !important;
             border-color: rgba(233,69,96,0.28) !important;
+            border-left: 4px solid var(--accent) !important;
             color: var(--text-primary) !important;
-            transform: translateX(2px);
+            transform: {"translateX(2px)" if sidebar_open else "none"};
             box-shadow: 0 10px 24px rgba(233,69,96,0.12) !important;
         }}
 
+        /* Active navigation item styling */
         .stSidebar .stButton > button[kind="primary"] {{
-            background: linear-gradient(90deg, rgba(233,69,96,0.18), rgba(56,189,248,0.10)) !important;
-            border-color: rgba(233,69,96,0.26) !important;
+            background: linear-gradient(90deg, rgba(233,69,96,0.22), rgba(56,189,248,0.12)) !important;
+            border-color: rgba(233,69,96,0.3) !important;
+            border-left: 4px solid var(--primary) !important;
             color: var(--text-primary) !important;
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 10px 24px rgba(233,69,96,0.12) !important;
-            position: relative;
+            font-weight: 800 !important;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05), 0 0 20px rgba(233, 69, 96, 0.25) !important;
         }}
 
-        .stSidebar .stButton > button[kind="primary"]::before {{
-            content: "";
+        .stSidebar .stButton > button[kind="primary"]::after {{
+            content: "⮞";
             position: absolute;
-            left: 0;
-            top: 0;
-            bottom: 0;
-            width: 100%;
-            background: linear-gradient(90deg, rgba(244,63,94,0.22), rgba(56,189,248,0.14));
-            border-radius: 14px;
-            z-index: -1;
+            right: 15px;
+            color: var(--primary);
+            font-size: 11px;
+            display: {"block" if sidebar_open else "none"};
+            font-weight: 800;
         }}
 
-        .stSidebar .stButton > button[kind="secondary"] {{
-            background: rgba(255,255,255,0.03) !important;
-            color: var(--text-secondary) !important;
-            border-color: rgba(255,255,255,0.06) !important;
-        }}
-
-        .stSidebar .stButton > button:focus {{
-            outline: none !important;
-            box-shadow: 0 0 0 2px rgba(233,69,96,0.24) !important;
-        }}
-
+        /* ── Hide Streamlit chrome ── */
         #MainMenu {{visibility: hidden;}}
         footer {{visibility: hidden;}}
 
+        /* ── Hide Streamlit's default header & sidebar collapse controls ── */
+        header[data-testid="stHeader"] {{
+            display: none !important;
+        }}
+        [data-testid="collapsedControl"],
+        [data-testid="stSidebarCollapseButton"] {{
+            opacity: 0 !important;
+            pointer-events: none !important;
+            position: absolute !important;
+            width: 0 !important;
+            height: 0 !important;
+            overflow: hidden !important;
+        }}
+
+        /* ── Smooth sidebar & main content driven by --sidebar-width CSS var ── */
+        /* ── CSS safety-net: aria-expanded state (JS inline styles take priority) ── */
+        /* JS fully owns width/transition/overflow via inline !important styles.      */
+        /* These rules act as a fallback if JS hasn't run yet.                        */
+        [data-testid="stSidebar"][aria-expanded="false"] {{
+            width: 0 !important;
+            min-width: 0 !important;
+            max-width: 0 !important;
+            overflow: hidden !important;
+            border-right: none !important;
+            box-shadow: none !important;
+        }}
+
+        /* Hide sidebar inner content when fully collapsed (clipped by overflow:hidden) */
+        [data-testid="stSidebar"][aria-expanded="false"] > * {{
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }}
+
+        /* Main content fills full width when sidebar is collapsed */
+        [data-testid="stSidebar"][aria-expanded="false"] ~ [data-testid="stMain"],
+        [data-testid="stSidebar"][aria-expanded="false"] ~ * [data-testid="stMain"] {{
+            margin-left: 0 !important;
+            width: 100% !important;
+        }}
+
+        /* Topbar snaps left when sidebar collapses */
+        [data-testid="stSidebar"][aria-expanded="false"] ~ * .ipl-topbar-wrap,
+        [data-testid="stSidebar"][aria-expanded="false"] ~ * .topbar-shell {{
+            left: 0 !important;
+        }}
+
+        /* Main content layout is shifted dynamically by stMain above */
+
+        /* ── Fixed gradient pill topbar ── */
+        .ipl-topbar-wrap {{
+            position: fixed;
+            top: 0;
+            left: var(--sidebar-width);
+            right: 0;
+            z-index: 8000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px 32px;
+            pointer-events: none;
+            transition: none !important;
+        }}
+
+        .ipl-topbar-pill {{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 960px;
+            height: 46px;
+            background: linear-gradient(
+                90deg,
+                rgba(110, 18, 38, 0.95) 0%,
+                rgba(60, 20, 55, 0.92) 40%,
+                rgba(14, 38, 70, 0.92) 75%,
+                rgba(10, 52, 78, 0.95) 100%
+            );
+            border-radius: 100px;
+            border: 1px solid rgba(255,255,255,0.12);
+            box-shadow:
+                0 6px 35px rgba(0,0,0,0.5),
+                inset 0 1px 0 rgba(255,255,255,0.08);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.22em;
+            color: rgba(255,255,255,0.95);
+            text-transform: uppercase;
+            user-select: none;
+            pointer-events: auto;
+        }}
+
+        /* Spacer that pushes content below the fixed topbar (18px top + 46px pill + 28px gap) */
+        .ipl-topbar-spacer {{
+            height: 92px;
+            width: 100%;
+            display: block;
+        }}
+
+        /* Ensure page content never goes under the topbar */
+        main .block-container {{
+            padding-top: 0 !important;
+            margin-top: 0 !important;
+        }}
+
         .fade-in {{
             animation: fadeIn 0.75s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            box-sizing: border-box;
         }}
 
         @keyframes fadeIn {{
@@ -699,8 +800,25 @@ def inject_custom_css(page_name="Dashboard"):
             box-shadow: 0 10px 28px rgba(0,0,0,0.16);
             text-align: center;
         }}
+    
+        /* Mobile viewport styling overrides to support left-drawer mode */
+        @media (max-width: 768px) {{
+            [data-testid="stSidebar"] {{
+                width: 300px !important;
+                min-width: 300px !important;
+                max-width: 300px !important;
+            }}
+            [data-testid="stMain"] {{
+                margin-left: 0 !important;
+                width: 100% !important;
+            }}
+            .ipl-topbar-wrap, .topbar-shell {{
+                left: 0 !important;
+            }}
+            /* Adjust topbar padding slightly on mobile for hamburger spacing */
+            .ipl-topbar-wrap {{
+                padding: 18px 24px 18px 76px !important;
+            }}
+        }}
     </style>
     """, unsafe_allow_html=True)
-
-
-
